@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1200">
+<title>ung-ung 웅웅 — Preview</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg:       #0D0D1A;
+    --surface:  #12121F;
+    --elevated: #1A1A2E;
+    --shadow-d: #07070F;
+    --shadow-l: #1F1F38;
+    --cyan:     #00F5FF;
+    --pink:     #FF00A0;
+    --green:    #00FF88;
+    --orange:   #FF6B00;
+    --yellow:   #FFE600;
+    --text:     #E0E0F0;
+    --muted:    #5050A0;
+    --kick:     #FF6B00;
+    --hihat:    #00F5FF;
+    --clap:     #FF00A0;
+    --synth:    #00FF88;
+  }
+
+  body {
+    background: var(--bg);
+    font-family: 'Courier New', monospace;
+    color: var(--text);
+    width: 1200px;
+    height: 720px;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ─── HEADER ─────────────────────────────────── */
+  .header {
+    height: 64px;
+    background: var(--surface);
+    border-bottom: 1px solid rgba(0,245,255,.12);
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    gap: 20px;
+  }
+
+  .logo {
+    display: flex;
+    flex-direction: column;
+  }
+  .logo-main {
+    font-size: 20px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    color: var(--cyan);
+    text-shadow: 0 0 16px rgba(0,245,255,.55);
+  }
+  .logo-sub {
+    font-size: 8px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+
+  .step-dots {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-left: 8px;
+  }
+  .dot {
+    border-radius: 50%;
+    background: rgba(80,80,160,.4);
+    transition: all 0.05s;
+  }
+  .dot.beat { width: 8px; height: 8px; }
+  .dot.sub  { width: 5px; height: 5px; }
+  .dot.active {
+    background: var(--pink);
+    box-shadow: 0 0 10px rgba(255,0,160,.8);
+  }
+
+  .spacer { flex: 1; }
+
+  .bpm-box {
+    background: var(--surface);
+    border-radius: 8px;
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow:
+      inset -2px -2px 5px var(--shadow-d),
+      inset 2px 2px 4px rgba(31,31,56,.5);
+  }
+  .bpm-label { color: var(--muted); font-size: 9px; letter-spacing: 2px; }
+  .bpm-val {
+    color: var(--cyan);
+    font-size: 22px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    min-width: 44px;
+    text-align: center;
+  }
+  .bpm-arrows { display: flex; flex-direction: column; }
+  .bpm-arrow {
+    color: var(--cyan);
+    font-size: 16px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 1px 3px;
+    border-radius: 3px;
+    transition: background .1s;
+  }
+  .bpm-arrow:hover { background: rgba(0,245,255,.12); }
+
+  .play-btn {
+    padding: 10px 22px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    transition: all .08s;
+  }
+  .play-btn.stopped {
+    color: var(--green);
+    background: var(--elevated);
+    box-shadow: 4px 4px 8px var(--shadow-d), -3px -3px 6px var(--shadow-l);
+  }
+  .play-btn.playing {
+    color: var(--pink);
+    background: rgba(255,0,160,.15);
+    border: 1.5px solid var(--pink);
+    box-shadow: 0 0 14px rgba(255,0,160,.45);
+  }
+
+  /* ─── MAIN CONTENT ────────────────────────────── */
+  .content {
+    display: flex;
+    height: calc(720px - 64px - 52px);
+  }
+
+  /* ─── GRID ───────────────────────────────────── */
+  .grid-panel {
+    flex: 7;
+    padding: 12px;
+  }
+  .grid-inner {
+    height: 100%;
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow:
+      inset -2px -2px 6px var(--shadow-d),
+      inset 2px 2px 5px rgba(31,31,56,.45);
+  }
+
+  .step-numbers {
+    display: flex;
+    align-items: center;
+    padding-left: 66px;
+    margin-bottom: 2px;
+  }
+  .step-num {
+    text-align: center;
+    font-size: 9px;
+    font-weight: bold;
+    color: rgba(0,245,255,.5);
+    letter-spacing: 1px;
+  }
+
+  .track-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+  }
+  .track-label {
+    width: 56px;
+    text-align: right;
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+    padding-right: 8px;
+  }
+  .track-label.kick  { color: var(--kick); }
+  .track-label.hihat { color: var(--hihat); }
+  .track-label.clap  { color: var(--clap); }
+  .track-label.synth { color: var(--synth); }
+
+  .steps-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0;
+  }
+  .beat-divider {
+    width: 1px;
+    height: 28px;
+    background: rgba(80,80,160,.25);
+    margin: 0 3px;
+  }
+
+  .step {
+    width: 38px;
+    height: 36px;
+    margin: 2px;
+    border-radius: 5px;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.05s;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .step.beat-start { width: 42px; }
+
+  .step.off {
+    background: #1E1E35;
+    box-shadow: 2px 2px 4px var(--shadow-d), -1px -1px 3px var(--shadow-l);
+  }
+  .step.on.kick {
+    background: rgba(255,107,0,.15);
+    border: 1.5px solid var(--kick);
+    box-shadow: 0 0 10px rgba(255,107,0,.55), 0 0 3px rgba(255,107,0,.3);
+  }
+  .step.on.hihat {
+    background: rgba(0,245,255,.15);
+    border: 1.5px solid var(--hihat);
+    box-shadow: 0 0 10px rgba(0,245,255,.55), 0 0 3px rgba(0,245,255,.3);
+  }
+  .step.on.clap {
+    background: rgba(255,0,160,.15);
+    border: 1.5px solid var(--clap);
+    box-shadow: 0 0 10px rgba(255,0,160,.55), 0 0 3px rgba(255,0,160,.3);
+  }
+  .step.on.synth {
+    background: rgba(0,255,136,.15);
+    border: 1.5px solid var(--synth);
+    box-shadow: 0 0 10px rgba(0,255,136,.55), 0 0 3px rgba(0,255,136,.3);
+  }
+
+  .step.playhead.kick  { border: 1.5px solid var(--pink); box-shadow: 0 0 14px rgba(255,0,160,.75), 0 0 4px rgba(255,0,160,.4); background: rgba(255,0,160,.25); }
+  .step.playhead.hihat { border: 1.5px solid var(--pink); box-shadow: 0 0 14px rgba(255,0,160,.75); background: rgba(255,0,160,.25); }
+  .step.playhead.clap  { border: 1.5px solid var(--pink); box-shadow: 0 0 14px rgba(255,0,160,.75); background: rgba(255,0,160,.25); }
+  .step.playhead.synth { border: 1.5px solid var(--pink); box-shadow: 0 0 14px rgba(255,0,160,.75); background: rgba(255,0,160,.25); }
+
+  .step-bar {
+    width: calc(100% - 8px);
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    margin-bottom: 3px;
+  }
+
+  .beat-dot {
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: rgba(80,80,160,.35);
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+  }
+
+  .grid-controls {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 4px;
+  }
+
+  .ctrl-btn {
+    padding: 7px 16px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+    transition: all .08s;
+  }
+  .ctrl-btn.chaos {
+    color: var(--yellow);
+    background: var(--elevated);
+    box-shadow: 3px 3px 6px var(--shadow-d), -2px -2px 5px var(--shadow-l);
+  }
+  .ctrl-btn.chaos:hover {
+    background: rgba(255,230,0,.1);
+    border: 1px solid rgba(255,230,0,.4);
+    box-shadow: 0 0 10px rgba(255,230,0,.35);
+  }
+  .ctrl-btn.clear {
+    color: var(--muted);
+    background: var(--elevated);
+    box-shadow: 3px 3px 6px var(--shadow-d), -2px -2px 5px var(--shadow-l);
+  }
+
+  /* ─── DIVIDER ────────────────────────────────── */
+  .v-divider { width: 1px; background: rgba(0,245,255,.09); }
+
+  /* ─── RIGHT PANEL ────────────────────────────── */
+  .right-panel {
+    flex: 4;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .panel-label {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+  }
+  .panel-title {
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    color: rgba(0,245,255,.7);
+  }
+  .panel-sub {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: rgba(80,80,160,.6);
+  }
+
+  /* ─── XY PAD ─────────────────────────────────── */
+  .xy-pad {
+    flex: 5;
+    background: var(--surface);
+    border-radius: 12px;
+    position: relative;
+    cursor: crosshair;
+    overflow: hidden;
+    box-shadow:
+      inset -2px -2px 6px var(--shadow-d),
+      inset 2px 2px 5px rgba(31,31,56,.45);
+  }
+
+  .xy-grid {
+    position: absolute; inset: 0;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent calc(12.5% - 0.5px), rgba(0,245,255,.07) calc(12.5% - 0.5px), rgba(0,245,255,.07) 12.5%),
+      repeating-linear-gradient(90deg, transparent, transparent calc(12.5% - 0.5px), rgba(0,245,255,.07) calc(12.5% - 0.5px), rgba(0,245,255,.07) 12.5%);
+  }
+
+  .xy-crosshair-h, .xy-crosshair-v {
+    position: absolute;
+    background: rgba(0,245,255,.3);
+    pointer-events: none;
+    transition: left .05s, top .05s;
+  }
+  .xy-crosshair-h { height: 1px; width: 100%; }
+  .xy-crosshair-v { width: 1px; height: 100%; }
+
+  .xy-glow {
+    position: absolute;
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,245,255,.18) 0%, transparent 70%);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    transition: left .05s, top .05s;
+  }
+
+  .xy-dot {
+    position: absolute;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 1.5px solid var(--cyan);
+    box-shadow: 0 0 10px rgba(0,245,255,.5);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    transition: left .05s, top .05s;
+  }
+  .xy-dot::after {
+    content: '';
+    position: absolute;
+    width: 8px; height: 8px;
+    background: white;
+    border-radius: 50%;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+  }
+
+  .xy-label-x {
+    position: absolute;
+    bottom: 8px; left: 8px;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: rgba(0,245,255,.45);
+  }
+  .xy-label-y {
+    position: absolute;
+    top: 8px; left: 8px;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: rgba(0,245,255,.45);
+  }
+  .xy-val {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: rgba(80,80,160,.7);
+  }
+
+  /* ─── DROP BUTTON ────────────────────────────── */
+  .drop-section {
+    flex: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .drop-label-top {
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    color: rgba(255,107,0,.7);
+  }
+
+  .drop-btn {
+    width: 130px; height: 130px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,107,0,.3);
+    background: var(--elevated);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: all .08s;
+    box-shadow: 5px 5px 10px var(--shadow-d), -4px -4px 8px var(--shadow-l);
+  }
+  .drop-btn:hover {
+    border-color: rgba(255,107,0,.6);
+    box-shadow: 0 0 20px rgba(255,107,0,.3), 5px 5px 10px var(--shadow-d);
+  }
+  .drop-btn:active, .drop-btn.held {
+    background: rgba(255,107,0,.2);
+    border: 2px solid rgba(255,107,0,.9);
+    box-shadow: 0 0 35px rgba(255,107,0,.65), 0 0 10px rgba(255,107,0,.4);
+  }
+  .drop-arrow {
+    font-size: 18px;
+    color: rgba(255,107,0,.6);
+    transition: all .08s;
+  }
+  .drop-btn:active .drop-arrow, .drop-btn.held .drop-arrow {
+    color: var(--orange);
+    font-size: 14px;
+  }
+  .drop-text {
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    color: rgba(255,107,0,.7);
+    font-family: 'Courier New', monospace;
+  }
+  .drop-btn:active .drop-text, .drop-btn.held .drop-text {
+    color: var(--orange);
+  }
+  .drop-hint {
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: rgba(80,80,160,.5);
+  }
+
+  /* ─── FOOTER ─────────────────────────────────── */
+  .footer {
+    height: 52px;
+    background: var(--surface);
+    border-top: 1px solid rgba(0,245,255,.08);
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+  }
+  .footer-text {
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    color: rgba(80,80,160,.4);
+  }
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 7px rgba(0,255,136,.6);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; } 50% { opacity: 0.5; }
+  }
+  .status-text {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: rgba(80,80,160,.5);
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">
+    <span class="logo-main">웅웅</span>
+    <span class="logo-sub">UNG-UNG v1.0</span>
+  </div>
+
+  <div class="step-dots" id="stepDots"></div>
+  <div class="spacer"></div>
+
+  <div class="bpm-box">
+    <span class="bpm-label">BPM</span>
+    <span class="bpm-val" id="bpmVal">128</span>
+    <div class="bpm-arrows">
+      <span class="bpm-arrow" onclick="changeBpm(1)">▲</span>
+      <span class="bpm-arrow" onclick="changeBpm(-1)">▼</span>
+    </div>
+  </div>
+
+  <button class="play-btn stopped" id="playBtn" onclick="togglePlay()">▶  PLAY</button>
+</div>
+
+<!-- MAIN -->
+<div class="content">
+
+  <!-- SEQUENCER GRID -->
+  <div class="grid-panel">
+    <div class="grid-inner">
+
+      <div class="step-numbers" id="stepNumbers"></div>
+
+      <div id="grid"></div>
+
+      <div class="grid-controls">
+        <button class="ctrl-btn chaos" onclick="chaos()">⚡ CHAOS</button>
+        <button class="ctrl-btn clear" onclick="clearAll()">CLEAR</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="v-divider"></div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+    <div class="panel-label">
+      <span class="panel-title">ACID WASH</span>
+      <span class="panel-sub">XY PAD</span>
+    </div>
+
+    <div class="xy-pad" id="xyPad">
+      <div class="xy-grid"></div>
+      <div class="xy-crosshair-h" id="xyH" style="top:85%"></div>
+      <div class="xy-crosshair-v" id="xyV" style="left:85%"></div>
+      <div class="xy-glow" id="xyGlow" style="left:85%;top:85%"></div>
+      <div class="xy-dot" id="xyDot" style="left:85%;top:85%"></div>
+      <span class="xy-label-x">CUTOFF →</span>
+      <span class="xy-label-y">↑ RES</span>
+      <span class="xy-val" id="xyVal">14.4kHz  Q:0.2</span>
+    </div>
+
+    <div class="drop-section">
+      <span class="drop-label-top">THE DROP</span>
+      <div class="drop-btn" id="dropBtn"
+           onmousedown="holdDrop()" onmouseup="releaseDrop()" onmouseleave="releaseDrop()">
+        <span class="drop-arrow">▼</span>
+        <span class="drop-text">DROP</span>
+      </div>
+      <span class="drop-hint" id="dropHint">hold to kill bass</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <span class="footer-text">테크노는 공부가 아니라 놀이다</span>
+  <div class="status">
+    <div class="status-dot"></div>
+    <span class="status-text">AUDIO ENGINE READY</span>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+const TRACKS = ['kick','hihat','clap','synth'];
+const TRACK_LABELS = { kick:'KICK', hihat:'HIHAT', clap:'CLAP', synth:'SYNTH' };
+const TRACK_COLORS = { kick:'#FF6B00', hihat:'#00F5FF', clap:'#FF00A0', synth:'#00FF88' };
+
+const grid = {
+  kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+  hihat: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+  clap:  [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+  synth: [0,1,0,0, 0,0,1,0, 0,1,0,0, 0,0,0,1],
+};
+
+let bpm = 128;
+let playing = false;
+let currentStep = -1;
+let timer = null;
+let xyX = 0.85, xyY = 0.15;
+
+// ── Build step dots ────────────────────────────────────────────────────────
+const dotsEl = document.getElementById('stepDots');
+for (let i = 0; i < 16; i++) {
+  const d = document.createElement('div');
+  d.className = `dot ${i % 4 === 0 ? 'beat' : 'sub'}`;
+  d.id = `dot-${i}`;
+  dotsEl.appendChild(d);
+}
+
+// ── Build step numbers ─────────────────────────────────────────────────────
+const numEl = document.getElementById('stepNumbers');
+for (let i = 0; i < 16; i++) {
+  const span = document.createElement('span');
+  span.className = 'step-num';
+  const isBeat = i % 4 === 0;
+  span.textContent = isBeat ? (i + 1) : '·';
+  span.style.width = isBeat ? '44px' : '40px';
+  span.style.display = 'inline-block';
+  span.style.textAlign = 'center';
+  span.style.marginLeft = isBeat ? '5.5px' : '3.5px';
+  span.style.marginRight = isBeat ? '5.5px' : '3.5px';
+  numEl.appendChild(span);
+}
+
+// ── Build grid rows ────────────────────────────────────────────────────────
+function buildGrid() {
+  const container = document.getElementById('grid');
+  container.innerHTML = '';
+  TRACKS.forEach(track => {
+    const row = document.createElement('div');
+    row.className = 'track-row';
+    row.style.marginBottom = '6px';
+
+    const lbl = document.createElement('span');
+    lbl.className = `track-label ${track}`;
+    lbl.textContent = TRACK_LABELS[track];
+    row.appendChild(lbl);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'steps-wrap';
+
+    for (let i = 0; i < 16; i++) {
+      if (i > 0 && i % 4 === 0) {
+        const div = document.createElement('div');
+        div.className = 'beat-divider';
+        wrap.appendChild(div);
+      }
+      const step = document.createElement('div');
+      const isBeat = i % 4 === 0;
+      step.id = `step-${track}-${i}`;
+      step.className = `step ${isBeat ? 'beat-start' : ''} ${grid[track][i] ? 'on' : 'off'} ${track}`;
+      step.onclick = () => toggleStep(track, i);
+
+      if (grid[track][i]) {
+        const bar = document.createElement('div');
+        bar.className = 'step-bar';
+        bar.style.background = TRACK_COLORS[track];
+        step.appendChild(bar);
+      } else if (isBeat) {
+        const dot = document.createElement('div');
+        dot.className = 'beat-dot';
+        step.appendChild(dot);
+      }
+
+      wrap.appendChild(step);
+    }
+    row.appendChild(wrap);
+    container.appendChild(row);
+  });
+}
+buildGrid();
+
+// ── Toggle step ────────────────────────────────────────────────────────────
+function toggleStep(track, i) {
+  grid[track][i] = grid[track][i] ? 0 : 1;
+  const el = document.getElementById(`step-${track}-${i}`);
+  el.className = `step ${i % 4 === 0 ? 'beat-start' : ''} ${grid[track][i] ? 'on' : 'off'} ${track}`;
+  el.innerHTML = '';
+  if (grid[track][i]) {
+    const bar = document.createElement('div');
+    bar.className = 'step-bar';
+    bar.style.background = TRACK_COLORS[track];
+    el.appendChild(bar);
+  } else if (i % 4 === 0) {
+    const dot = document.createElement('div');
+    dot.className = 'beat-dot';
+    el.appendChild(dot);
+  }
+}
+
+// ── Play / Stop ────────────────────────────────────────────────────────────
+function togglePlay() {
+  playing = !playing;
+  const btn = document.getElementById('playBtn');
+  if (playing) {
+    btn.className = 'play-btn playing';
+    btn.textContent = '■  STOP';
+    currentStep = 0;
+    scheduleNext(0);
+  } else {
+    btn.className = 'play-btn stopped';
+    btn.textContent = '▶  PLAY';
+    if (timer) { clearTimeout(timer); timer = null; }
+    // Clear playheads
+    if (currentStep >= 0) {
+      TRACKS.forEach(t => {
+        const el = document.getElementById(`step-${t}-${currentStep}`);
+        if (el) el.classList.remove('playhead');
+      });
+    }
+    currentStep = -1;
+    document.querySelectorAll('.dot').forEach(d => d.classList.remove('active'));
+  }
+}
+
+let tickCount = 0;
+let startTime = null;
+function scheduleNext(step) {
+  if (!playing) return;
+  const stepMs = 60000 / (bpm * 4);
+  if (!startTime) startTime = performance.now();
+
+  const expected = startTime + tickCount * stepMs;
+  const now = performance.now();
+  const delay = Math.max(0, expected - now);
+
+  timer = setTimeout(() => {
+    if (!playing) return;
+    // Clear previous playhead
+    const prev = (step + 15) % 16;
+    TRACKS.forEach(t => {
+      const el = document.getElementById(`step-${t}-${prev}`);
+      if (el) el.classList.remove('playhead');
+    });
+    // Highlight current step
+    TRACKS.forEach(t => {
+      const el = document.getElementById(`step-${t}-${step}`);
+      if (el) el.classList.add('playhead');
+    });
+    // Update header dots
+    document.querySelectorAll('.dot').forEach((d, i) => {
+      d.classList.toggle('active', i === step);
+    });
+    currentStep = step;
+    tickCount++;
+    scheduleNext((step + 1) % 16);
+  }, delay);
+}
+
+// Reset timer when bpm changes
+function resetTimer() {
+  if (playing) {
+    if (timer) clearTimeout(timer);
+    tickCount = 0;
+    startTime = null;
+    scheduleNext(currentStep >= 0 ? currentStep : 0);
+  }
+}
+
+// ── BPM ────────────────────────────────────────────────────────────────────
+function changeBpm(delta) {
+  bpm = Math.max(60, Math.min(200, bpm + delta));
+  document.getElementById('bpmVal').textContent = bpm;
+  resetTimer();
+}
+
+// ── CHAOS ──────────────────────────────────────────────────────────────────
+function chaos() {
+  for (let i = 0; i < 16; i++) {
+    grid.kick[i]  = (i % 4 === 0) || (Math.random() < 0.25) ? 1 : 0;
+    grid.hihat[i] = (i % 2 === 0) || (Math.random() < 0.30) ? 1 : 0;
+    grid.clap[i]  = (i === 4 || i === 12) || (Math.random() < 0.15) ? 1 : 0;
+    grid.synth[i] = Math.random() < 0.28 ? 1 : 0;
+  }
+  buildGrid();
+  // Restore playhead if playing
+  if (playing && currentStep >= 0) {
+    TRACKS.forEach(t => {
+      const el = document.getElementById(`step-${t}-${currentStep}`);
+      if (el) el.classList.add('playhead');
+    });
+  }
+}
+
+function clearAll() {
+  TRACKS.forEach(t => { for (let i=0;i<16;i++) grid[t][i] = 0; });
+  buildGrid();
+}
+
+// ── XY PAD ────────────────────────────────────────────────────────────────
+const pad = document.getElementById('xyPad');
+let dragging = false;
+
+function updateXY(e) {
+  const rect = pad.getBoundingClientRect();
+  const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+  xyX = x;
+  xyY = 1 - y; // invert: top = high resonance
+
+  document.getElementById('xyH').style.top = (y * 100) + '%';
+  document.getElementById('xyV').style.left = (x * 100) + '%';
+  document.getElementById('xyDot').style.left = (x * 100) + '%';
+  document.getElementById('xyDot').style.top = (y * 100) + '%';
+  document.getElementById('xyGlow').style.left = (x * 100) + '%';
+  document.getElementById('xyGlow').style.top = (y * 100) + '%';
+
+  // Show value
+  const freq = 80 * Math.pow(16000/80, x);
+  const res = 0.1 + xyY * 17.9;
+  const freqLabel = freq >= 1000 ? (freq/1000).toFixed(1)+'kHz' : freq.toFixed(0)+'Hz';
+  document.getElementById('xyVal').textContent = `${freqLabel}  Q:${res.toFixed(1)}`;
+}
+
+pad.addEventListener('mousedown', e => { dragging = true; updateXY(e); });
+pad.addEventListener('mousemove', e => { if (dragging) updateXY(e); });
+document.addEventListener('mouseup', () => { dragging = false; });
+
+// ── DROP ──────────────────────────────────────────────────────────────────
+function holdDrop() {
+  document.getElementById('dropBtn').classList.add('held');
+  document.getElementById('dropBtn').querySelector('.drop-arrow').textContent = '▼▼▼';
+  document.getElementById('dropBtn').querySelector('.drop-text').textContent = 'HOLD...';
+  document.getElementById('dropHint').textContent = 'release for THE BOOM';
+}
+function releaseDrop() {
+  const btn = document.getElementById('dropBtn');
+  if (!btn.classList.contains('held')) return;
+  btn.classList.remove('held');
+  btn.querySelector('.drop-arrow').textContent = '▼';
+  btn.querySelector('.drop-text').textContent = 'DROP';
+  document.getElementById('dropHint').textContent = 'hold to kill bass';
+
+  // Visual boom effect
+  btn.style.boxShadow = '0 0 60px rgba(255,107,0,0.9)';
+  setTimeout(() => {
+    btn.style.boxShadow = '5px 5px 10px #07070F, -4px -4px 8px #1F1F38';
+  }, 300);
+}
+</script>
+</body>
+</html>
